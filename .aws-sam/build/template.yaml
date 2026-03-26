@@ -1,0 +1,62 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Globals:
+  Function:
+    Runtime: python3.9
+    Timeout: 10
+    MemorySize: 128
+Resources:
+  AuthorizerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: AuthorizerFunction
+      Handler: app.lambda_handler
+    Metadata:
+      SamResourceId: AuthorizerFunction
+  CommonLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      ContentUri: ..\..\layers
+      CompatibleRuntimes:
+      - python3.9
+  MyApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: my-api
+      StageName: dev
+      Auth:
+        DefaultAuthorizer: MyAuthorizer
+        Authorizers:
+          MyAuthorizer:
+            FunctionArn:
+              Fn::GetAtt:
+              - AuthorizerFunction
+              - Arn
+            Identity:
+              Header: Authorization
+  GetDataFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: GetDataFunction
+      Handler: app.lambda_handler
+      Layers:
+      - Ref: CommonLayer
+      Environment:
+        Variables:
+          ENV: dev
+      Policies:
+      - AWSLambdaBasicExecutionRole
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            RestApiId:
+              Ref: MyApi
+            Path: /data
+            Method: get
+    Metadata:
+      SamResourceId: GetDataFunction
+Outputs:
+  ApiUrl:
+    Value:
+      Fn::Sub: https://${MyApi}.execute-api.${AWS::Region}.amazonaws.com/dev/data

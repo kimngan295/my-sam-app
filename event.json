@@ -1,0 +1,4 @@
+{
+  "authorizationToken": "allow",
+  "methodArn": "arn:aws:execute-api:region:account-id:api-id/stage/GET/data"
+}
